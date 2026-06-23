@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>錯視クイズゲーム 15問</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: 'Hiragino Sans', 'Meiryo', sans-serif; }
+  .option-btn.correct { background-color: #22c55e !important; color: white !important; border-color: #22c55e !important; }
+  .option-btn.wrong   { background-color: #ef4444 !important; color: white !important; border-color: #ef4444 !important; }
+  .option-btn:disabled { cursor: default; }
+  .unlock-glow { box-shadow: 0 0 24px rgba(251,191,36,0.8); }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none} }
+  .fade-in { animation: fadeIn 0.3s ease; }
+</style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+<div id="app" class="max-w-2xl mx-auto p-4">
+
+  <header class="text-center py-5">
+    <h1 class="text-3xl font-bold text-cyan-400 mb-1">錯視クイズゲーム</h1>
+    <p class="text-gray-400 text-sm">認知心理学・視覚錯視 · 15問</p>
+  </header>
+
+  <!-- スタート画面 -->
+  <div id="screen-start" class="space-y-4">
+    <div class="bg-gray-900 rounded-2xl p-5 text-sm space-y-3">
+      <h2 class="text-lg font-semibold text-cyan-300">このゲームで登場する錯視</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-gray-800 rounded-lg p-3"><strong class="text-yellow-300">ミュラー・リヤー錯視</strong><br><span class="text-gray-400">矢羽根で線の長さが違って見える</span></div>
+        <div class="bg-gray-800 rounded-lg p-3"><strong class="text-orange-300">ポンゾ錯視</strong><br><span class="text-gray-400">遠近感で同じ長さが違って見える</span></div>
+        <div class="bg-gray-800 rounded-lg p-3"><strong class="text-green-300">カニッツァ三角形</strong><br><span class="text-gray-400">存在しない輪郭が見える</span></div>
+        <div class="bg-gray-800 rounded-lg p-3"><strong class="text-blue-300">ヘルマン格子</strong><br><span class="text-gray-400">交差点に灰色の点が見える</span></div>
+        <div class="bg-gray-800 rounded-lg p-3"><strong class="text-purple-300">ツェルナー錯視</strong><br><span class="text-gray-400">平行線が傾いて見える</span></div>
+        <div class="bg-gray-800 rounded-lg p-3"><strong class="text-pink-300">その他の錯視</strong><br><span class="text-gray-400">チェッカーシャドウ等</span></div>
+      </div>
+    </div>
+    <div id="start-record" class="hidden bg-gray-900 rounded-xl p-3 text-sm text-center">
+      前回: <span id="start-best" class="text-cyan-300 font-bold"></span>
+    </div>
+    <button class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-full text-lg transition-colors" onclick="startGame()">
+      クイズスタート！
+    </button>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="screen-quiz" class="hidden space-y-4">
+    <div class="flex items-center justify-between bg-gray-900 rounded-xl p-3 text-sm">
+      <span class="text-gray-400">問 <span id="q-num" class="text-white font-bold">1</span>/15</span>
+      <div class="flex gap-1" id="dot-track"></div>
+      <span class="text-gray-400">スコア: <span id="score-disp" class="text-cyan-300 font-bold">0</span></span>
+    </div>
+
+    <div class="bg-gray-900 rounded-2xl overflow-hidden">
+      <div class="bg-gray-800 px-4 py-2 text-xs text-gray-400">
+        <span id="illusion-tag" class="text-cyan-400 font-medium"></span>
+      </div>
+      <div id="svg-wrap" class="flex justify-center items-center p-4 bg-gray-850 min-h-[180px]" role="img" aria-label="錯視の図"></div>
+      <div class="px-4 pb-3">
+        <p class="text-base font-semibold" id="q-text"></p>
+      </div>
+    </div>
+
+    <div id="options-wrap" class="grid grid-cols-2 gap-3" role="group" aria-label="選択肢"></div>
+
+    <div id="exp-box" class="hidden bg-gray-900 border border-cyan-700 rounded-xl p-4 fade-in">
+      <p class="text-sm font-bold mb-1" id="exp-verdict"></p>
+      <p class="text-sm text-gray-300" id="exp-detail"></p>
+    </div>
+
+    <button id="btn-next" class="hidden w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-xl transition-colors" onclick="nextQ()">
+      次へ →
+    </button>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="screen-result" class="hidden text-center space-y-5">
+    <div id="achieve-box" class="hidden unlock-glow bg-yellow-500 text-yellow-900 font-bold text-xl py-4 px-6 rounded-2xl inline-block">
+      🎉 実績解除: 錯視マスター！
+    </div>
+    <div class="bg-gray-900 rounded-2xl p-6">
+      <p class="text-gray-400 mb-1">最終スコア</p>
+      <p class="text-6xl font-bold text-cyan-400" id="final-score"></p>
+      <p class="text-gray-400">/ 15問</p>
+      <div class="mt-4 bg-gray-700 rounded-full h-3">
+        <div id="score-bar" class="bg-cyan-500 h-3 rounded-full transition-all duration-700"></div>
+      </div>
+      <p class="text-sm text-gray-400 mt-2" id="score-msg"></p>
+    </div>
+    <div class="bg-gray-900 rounded-xl p-4 text-left text-sm">
+      <h3 class="font-semibold text-cyan-300 mb-2">錯視の科学（公知 認知心理学）</h3>
+      <p class="text-gray-400">視覚錯視は脳が効率的に視覚情報を処理するために発達した「ショートカット」が引き起こします。脳は過去の経験・文脈・遠近感などの手がかりを使い現実を「予測」しますが、この予測が外れるときに錯視が生じます。錯視の研究は視覚神経科学や認知科学の発展に大きく貢献しています（Gregory, 1968; Kanizsa, 1976）。</p>
+    </div>
+    <div id="breakdown-types" class="bg-gray-900 rounded-xl p-4 text-left text-sm"></div>
+    <button class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-10 rounded-full text-lg transition-colors" onclick="restart()">
+      もう一度！
+    </button>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'app-factory-optical-illusion-quiz-game-v1';
+
+// ============================================================
+// SVG 錯視図形 定義
+// ============================================================
+
+function svgMullerLyer(flip) {
+  // ミュラー・リヤー錯視: 同じ長さの線、矢羽根の向きで違って見える
+  const s = flip ? -1 : 1;
+  return `<svg viewBox="0 0 320 160" width="300" height="150">
+    <!-- 上の線: 内向き矢羽根（長く見える） -->
+    <line x1="40" y1="55" x2="180" y2="55" stroke="#60a5fa" stroke-width="4"/>
+    <line x1="40" y1="55" x2="60" y2="40" stroke="#60a5fa" stroke-width="3"/>
+    <line x1="40" y1="55" x2="60" y2="70" stroke="#60a5fa" stroke-width="3"/>
+    <line x1="180" y1="55" x2="160" y2="40" stroke="#60a5fa" stroke-width="3"/>
+    <line x1="180" y1="55" x2="160" y2="70" stroke="#60a5fa" stroke-width="3"/>
+    <!-- 下の線: 外向き矢羽根（短く見える） -->
+    <line x1="40" y1="115" x2="180" y2="115" stroke="#f87171" stroke-width="4"/>
+    <line x1="40" y1="115" x2="20" y2="100" stroke="#f87171" stroke-width="3"/>
+    <line x1="40" y1="115" x2="20" y2="130" stroke="#f87171" stroke-width="3"/>
+    <line x1="180" y1="115" x2="200" y2="100" stroke="#f87171" stroke-width="3"/>
+    <line x1="180" y1="115" x2="200" y2="130" stroke="#f87171" stroke-width="3"/>
+    <text x="225" y="60" fill="#60a5fa" font-size="13">A</text>
+    <text x="225" y="120" fill="#f87171" font-size="13">B</text>
+  </svg>`;
+}
+
+function svgPonzo() {
+  // ポンゾ錯視: 遠近感で同じ幅が違って見える
+  return `<svg viewBox="0 0 300 200" width="280" height="187">
+    <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+    <rect width="300" height="200" fill="url(#bg)" rx="8"/>
+    <!-- 収束線（レール） -->
+    <line x1="150" y1="20" x2="60" y2="190" stroke="#6b7280" stroke-width="3"/>
+    <line x1="150" y1="20" x2="240" y2="190" stroke="#6b7280" stroke-width="3"/>
+    <!-- 上の横線（奥・短く見える） -->
+    <line x1="110" y1="70" x2="190" y2="70" stroke="#facc15" stroke-width="6" stroke-linecap="round"/>
+    <!-- 下の横線（手前・長く見える） -->
+    <line x1="80" y1="155" x2="220" y2="155" stroke="#facc15" stroke-width="6" stroke-linecap="round"/>
+    <text x="200" y="75" fill="#facc15" font-size="12">A</text>
+    <text x="228" y="160" fill="#facc15" font-size="12">B</text>
+  </svg>`;
+}
+
+function svgKanizsa() {
+  // カニッツァ三角形: 存在しない白い三角形の輪郭が見える
+  return `<svg viewBox="0 0 300 260" width="260" height="225">
+    <rect width="300" height="260" fill="#1f2937" rx="8"/>
+    <!-- 3つのパックマン型 -->
+    <!-- 上 -->
+    <path d="M150,40 L178,87 A40,40 0 1,1 122,87 Z" fill="#e5e7eb"/>
+    <!-- 左下 -->
+    <path d="M60,200 L108,200 A40,40 0 1,1 60,152 Z" fill="#e5e7eb"/>
+    <!-- 右下 -->
+    <path d="M240,200 L192,200 A40,40 0 1,1 240,152 Z" fill="#e5e7eb"/>
+    <!-- 実際には線は描かない（主観的輪郭のみ） -->
+    <text x="150" y="250" text-anchor="middle" fill="#6b7280" font-size="11">白い三角形が見える？</text>
+  </svg>`;
+}
+
+function svgHermann() {
+  // ヘルマン格子: 交差点に灰色の点が見える
+  return `<svg viewBox="0 0 300 300" width="260" height="260">
+    <rect width="300" height="300" fill="#111827"/>
+    ${[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>`<rect x="${20+c*52}" y="${20+r*52}" width="36" height="36" fill="white"/>`).join('')).join('')}
+    <text x="150" y="295" text-anchor="middle" fill="#6b7280" font-size="10">交差点をよく見ると…</text>
+  </svg>`;
+}
+
+function svgZollner() {
+  // ツェルナー錯視: 平行線が傾いて見える
+  return `<svg viewBox="0 0 300 220" width="280" height="206">
+    <rect width="300" height="220" fill="#1f2937" rx="8"/>
+    ${[40,90,140,190].map((y,i)=>{
+      const dir = i%2===0?1:-1;
+      let hatches='';
+      for(let x=10;x<290;x+=18) {
+        hatches+=`<line x1="${x}" y1="${y-12*dir}" x2="${x+10}" y2="${y+12*dir}" stroke="#6b7280" stroke-width="2"/>`;
+      }
+      return `<g>${hatches}<line x1="10" y1="${y}" x2="290" y2="${y}" stroke="#60a5fa" stroke-width="4"/></g>`;
+    }).join('')}
+    <text x="150" y="215" text-anchor="middle" fill="#6b7280" font-size="11">青い線は平行？傾いている？</text>
+  </svg>`;
+}
+
+function svgCheckerShadow() {
+  // チェッカーシャドウ: 影によりAとBが同じ色に見えない
+  return `<svg viewBox="0 0 300 260" width="270" height="234">
+    <rect width="300" height="260" fill="#374151" rx="8"/>
+    <!-- チェッカーボード -->
+    ${[0,1,2,3,4,5].map(r=>[0,1,2,3,4,5].map(c=>{
+      const fill=(r+c)%2===0?'#d1d5db':'#374151';
+      const isA=(r===3&&c===1), isB=(r===1&&c===3);
+      return `<rect x="${20+c*40}" y="${20+r*35}" width="40" height="35" fill="${isA?'#9ca3af':isB?'#9ca3af':fill}"/>`;
+    }).join('')).join('')}
+    <!-- 影のグラデーション -->
+    <defs><radialGradient id="shadow" cx="60%" cy="30%"><stop offset="0%" stop-color="black" stop-opacity="0.5"/><stop offset="100%" stop-color="black" stop-opacity="0"/></radialGradient></defs>
+    <rect width="300" height="260" fill="url(#shadow)" rx="8"/>
+    <text x="60" y="145" fill="white" font-size="13" font-weight="bold">A</text>
+    <text x="140" y="55" fill="white" font-size="13" font-weight="bold">B</text>
+    <text x="150" y="253" text-anchor="middle" fill="#9ca3af" font-size="10">A と B は同じ色？違う色？</text>
+  </svg>`;
+}
+
+function svgEbbinghaus() {
+  // エビングハウス錯視: 中央の円が周りの大きさで異なって見える
+  return `<svg viewBox="0 0 320 160" width="300" height="150">
+    <rect width="320" height="160" fill="#1f2937" rx="8"/>
+    <!-- 左: 中央円を大きい円で囲む -->
+    <circle cx="80" cy="80" r="35" fill="none" stroke="#374151" stroke-width="1"/>
+    <circle cx="80" cy="36" r="18" fill="#6b7280"/>
+    <circle cx="80" cy="124" r="18" fill="#6b7280"/>
+    <circle cx="36" cy="80" r="18" fill="#6b7280"/>
+    <circle cx="124" cy="80" r="18" fill="#6b7280"/>
+    <circle cx="80" cy="80" r="18" fill="#f87171"/>
+    <!-- 右: 中央円を小さい円で囲む -->
+    <circle cx="240" cy="80" r="8" fill="#6b7280" transform="rotate(0 240 80) translate(0,-50)"/>
+    <circle cx="240" cy="80" r="8" fill="#6b7280" transform="rotate(45,240,80) translate(0,-50)"/>
+    <circle cx="240" cy="80" r="8" fill="#6b7280" transform="rotate(90,240,80) translate(0,-50)"/>
+    <circle cx="240" cy="80" r="8" fill="#6b7280" transform="rotate(135,240,80) translate(0,-50)"/>
+    <circle cx="240" cy="80" r="8" fill="#6b7280" transform="rotate(180,240,80) translate(0,-50)"/>
+    <circle cx="240" cy="80" r="8" fill="#6b7280" transform="rotate(225,240,80) translate(0,-50)"/>
+    <circle cx="240" cy="80" r="8" fill="#6b7280" transform="rotate(270,240,80) translate(0,-50)"/>
+    <circle cx="240" cy="80" r="8" fill="#6b7280" transform="rotate(315,240,80) translate(0,-50)"/>
+    <circle cx="240" cy="80" r="18" fill="#60a5fa"/>
+    <text x="80" y="155" text-anchor="middle" fill="#f87171" font-size="12">A</text>
+    <text x="240" y="155" text-anchor="middle" fill="#60a5fa" font-size="12">B</text>
+  </svg>`;
+}
+
+function svgBenhamTop() {
+  // ベンハムのコマ（静止版）: 白黒パターンで色が見える
+  return `<svg viewBox="0 0 300 280" width="260" height="243">
+    <rect width="300" height="280" fill="#1f2937" rx="8"/>
+    <circle cx="150" cy="140" r="110" fill="black"/>
+    <path d="M150,140 L150,30 A110,110 0 0,1 260,140 Z" fill="white"/>
+    ${[0,1,2,3].map(i=>`<path d="M${150+90*Math.cos((i*0.25-0.15)*Math.PI)},${140+90*Math.sin((i*0.25-0.15)*Math.PI)} A90,90 0 0,0 ${150+90*Math.cos((i*0.25+0.15)*Math.PI)},${140+90*Math.sin((i*0.25+0.15)*Math.PI)}" fill="none" stroke="white" stroke-width="8"/>`).join('')}
+    ${[0,1,2,3].map(i=>`<path d="M${150+65*Math.cos((i*0.25+0.5-0.15)*Math.PI)},${140+65*Math.sin((i*0.25+0.5-0.15)*Math.PI)} A65,65 0 0,0 ${150+65*Math.cos((i*0.25+0.5+0.15)*Math.PI)},${140+65*Math.sin((i*0.25+0.5+0.15)*Math.PI)}" fill="none" stroke="white" stroke-width="6"/>`).join('')}
+    <text x="150" y="265" text-anchor="middle" fill="#9ca3af" font-size="11">白黒なのに色が見える？</text>
+  </svg>`;
+}
+
+function svgCafewallIllusion() {
+  // カフェウォール錯視: 水平な線が傾いて見える
+  return `<svg viewBox="0 0 300 220" width="280" height="206">
+    <rect width="300" height="220" fill="#111827" rx="8"/>
+    ${[0,1,2,3,4].map(r=>{
+      const offset = r%2===0 ? 0 : 20;
+      const bricks = [0,1,2,3,4].map(c=>`<rect x="${offset+c*60-30}" y="${10+r*38}" width="50" height="30" fill="${r%2===0?'white':'#374151'}" rx="2"/>`).join('');
+      return `<g>${bricks}</g>`;
+    }).join('')}
+    ${[1,2,3,4].map(r=>`<line x1="0" y1="${10+r*38}" x2="300" y2="${10+r*38}" stroke="#9ca3af" stroke-width="2"/>`).join('')}
+    <text x="150" y="213" text-anchor="middle" fill="#6b7280" font-size="11">水平な線が傾いて見える？</text>
+  </svg>`;
+}
+
+// ============================================================
+// クイズデータ
+// ============================================================
+const QUESTIONS = [
+  { type:'ミュラー・リヤー錯視', svg:svgMullerLyer(false),
+    question:'青(A)と赤(B)の線、どちらが長いですか？',
+    options:['Aが長い','Bが長い','同じ長さ','Aが2倍長い'],
+    answer:2, explanation:'実はAもBも全く同じ長さです。矢羽根の向き（内向き vs 外向き）によって長さの知覚が変わります。これはミュラー・リヤー（1889）が発見した有名な錯視で、線の端点の位置判断が矢羽根に引っ張られて変化します。' },
+  { type:'ポンゾ錯視', svg:svgPonzo(),
+    question:'黄色い線AとB、どちらが長く見えますか？',
+    options:['Aが長い','Bが長い','同じ長さ','Bが2倍長い'],
+    answer:2, explanation:'AとBは実際には同じ長さです。奥に収束する線（レール・廊下など）が遠近感の手がかりとなり、奥の物体ほど大きいと補正して知覚するため、上のAが長く見えます（ポンゾ、1911）。' },
+  { type:'カニッツァ三角形', svg:svgKanizsa(),
+    question:'この図で見える「存在しない輪郭」を持つ図形は？',
+    options:['円','三角形','四角形','何も見えない'],
+    answer:1, explanation:'中心に存在しない白い三角形の輪郭（主観的輪郭）が知覚されます。脳が不完全な情報を完全なパターンで補完しようとするカニッツァ三角形です（Kanizsa, 1955）。この現象はゲシュタルトの閉合の原理とも深く関係しています。' },
+  { type:'ヘルマン格子', svg:svgHermann(),
+    question:'白い交差点に何かが見えますか？',
+    options:['赤い点','青い点','灰色の点','何も見えない'],
+    answer:2, explanation:'交差点に灰色の点（幽霊の点）が見えます。これはヘルマン格子（Hermann, 1870）と呼ばれ、網膜のON中心型神経細胞の側方抑制により、交差点の応答が弱くなって生じます。ただし直視すると消えます。' },
+  { type:'ツェルナー錯視', svg:svgZollner(),
+    question:'青い線は平行ですか、傾いていますか？',
+    options:['交互に傾いている','すべて右上がり','すべて平行','V字型に開く'],
+    answer:2, explanation:'青い線は全て完全に平行です。斜めのハッチングが各線に異なる傾きで付いていることで、平行線が傾いているように見えます（ツェルナー、1860）。方向選択性ニューロンの誘導効果によって生じます。' },
+  { type:'チェッカーシャドウ錯視', svg:svgCheckerShadow(),
+    question:'AとBのマス、実際の明るさは？',
+    options:['Aが明るい','Bが明るい','ほぼ同じ','Aが2倍明るい'],
+    answer:2, explanation:'AとBは実際にほぼ同じ明るさです。脳は影の中にある物体は「実際は明るいはず」と補正するため、影の中のBが明るく見えます（アデルソン, 1995）。照明・影の文脈が明るさ知覚を大きく変化させます。' },
+  { type:'エビングハウス錯視', svg:svgEbbinghaus(),
+    question:'赤(A)と青(B)の中央の円、どちらが大きく見えますか？',
+    options:['Aが大きい','Bが大きい','同じ大きさ','どちらも見えない'],
+    answer:2, explanation:'AとBの中央の円は実際には同じ大きさです。周囲の円が大きいと中央が小さく、周囲が小さいと中央が大きく見えます（エビングハウス, 1898）。これはコンテキスト依存的サイズ知覚の典型例です。' },
+  { type:'カフェウォール錯視', svg:svgCafewallIllusion(),
+    question:'タイル間の水平な線は？',
+    options:['左に傾いている','右に傾いている','すべて水平（平行）','波打っている'],
+    answer:2, explanation:'線はすべて完全に水平・平行です。白黒タイルがオフセットして並ぶと境界線が傾いて見えます（グレゴリー, 1979）。カフェウォール錯視と呼ばれ、輝度差が線の知覚に影響を与えます。' },
+  { type:'ミュラー・リヤー錯視', svg:svgMullerLyer(true),
+    question:'線の長さについて正しい説明は？',
+    options:['矢羽根で長さが変わる','上の線が長い','同じ長さだが違って見える','下の線が長い'],
+    answer:2, explanation:'矢羽根の方向が変わっても、線の物理的な長さは同じです。しかし矢羽根の向きによって知覚される長さが変わります。これは視覚処理が局所的でなく文脈依存的であることを示しています。' },
+  { type:'ポンゾ錯視', svg:svgPonzo(),
+    question:'遠近感の錯視が起きる主な理由は？',
+    options:['色の違い','線の太さ','脳が遠近感手がかりを利用する','光の反射'],
+    answer:2, explanation:'脳が遠近感の手がかり（収束線）を利用して物体サイズを補正するためです。「空の月錯視」も同じ仕組みで、地平線の月が天頂の月より大きく見えます（Gregory, 1963）。' },
+  { type:'カニッツァ三角形', svg:svgKanizsa(),
+    question:'カニッツァ三角形の白い三角形は？',
+    options:['本当に描かれている','主観的輪郭（脳が補完）','光の反射による','印刷ミス'],
+    answer:1, explanation:'白い三角形の輪郭線は実際には描かれていません。脳がパックマン型の切り欠きから「完全な三角形」を補完して知覚します（主観的輪郭・Kanizsa, 1955）。V1野の早期視覚処理で輪郭補完が起きます。' },
+  { type:'ヘルマン格子', svg:svgHermann(),
+    question:'ヘルマン格子の灰色の点を直視すると？',
+    options:['大きくなる','消える','色が変わる','増える'],
+    answer:1, explanation:'直視すると灰色の点は消えます。これは注視すると中心窩の高解像度処理が働き側方抑制パターンが解消されるためです。この特性は周辺視野と中心視野の処理の違いを示しています。' },
+  { type:'ツェルナー錯視', svg:svgZollner(),
+    question:'ツェルナー錯視の原因は？',
+    options:['線の色の違い','周囲のハッチングによる方向誘導','線の太さの違い','背景の明るさ'],
+    answer:1, explanation:'斜めハッチングが視覚システムの方向選択性ニューロンを誘導し、主線の方向知覚を歪めます（Magnussen & Kurtenbach, 1980）。この「誘導効果」はV1野の方向選択性細胞の相互作用で生じます。' },
+  { type:'エビングハウス錯視', svg:svgEbbinghaus(),
+    question:'エビングハウス錯視で中央の円が大きく見えるのは？',
+    options:['周囲が小さい円で囲まれているとき','周囲が大きい円で囲まれているとき','色が違うとき','形が違うとき'],
+    answer:0, explanation:'小さい円で囲まれると中央の円が相対的に大きく見えます（相対的サイズ知覚）。この効果は文化差があり、ブルネイの農村部では錯視効果が弱いことが報告されています（Henrich et al., 2010）。' },
+  { type:'カフェウォール錯視', svg:svgCafewallIllusion(),
+    question:'カフェウォール錯視が起きる主な要因は？',
+    options:['タイルの色','目の動き','オフセットしたタイルと水平線の輝度境界','タイルの形'],
+    answer:2, explanation:'白黒タイルが半ブロックずれて配置されると、水平線の輝度境界が斜めに傾いているように見えます（Gregory & Heard, 1979）。ブリストルのカフェ壁のタイルパターンで発見されました。' },
+];
+
+let questions_shuffled=[], idx=0, score=0, answers_arr=[];
+
+function startGame() {
+  questions_shuffled = [...QUESTIONS].sort(()=>Math.random()-0.5).slice(0,15);
+  idx=0; score=0; answers_arr=[];
+  document.getElementById('screen-start').classList.add('hidden');
+  document.getElementById('screen-quiz').classList.remove('hidden');
+  renderQ();
+}
+
+function renderQ() {
+  const q = questions_shuffled[idx];
+  document.getElementById('q-num').textContent = idx+1;
+  document.getElementById('score-disp').textContent = score;
+  document.getElementById('illusion-tag').textContent = q.type;
+  document.getElementById('svg-wrap').innerHTML = q.svg;
+  document.getElementById('q-text').textContent = q.question;
+  document.getElementById('exp-box').classList.add('hidden');
+  document.getElementById('btn-next').classList.add('hidden');
+
+  // ドット
+  document.getElementById('dot-track').innerHTML = questions_shuffled.map((_,i)=>{
+    let c='bg-gray-600';
+    if(i<idx) c=answers_arr[i]===questions_shuffled[i].answer?'bg-green-500':'bg-red-500';
+    else if(i===idx) c='bg-cyan-400';
+    return `<div class="w-2 h-2 rounded-full ${c}"></div>`;
+  }).join('');
+
+  // 選択肢
+  document.getElementById('options-wrap').innerHTML = q.options.map((opt,i)=>`
+    <button class="option-btn bg-gray-800 hover:bg-gray-700 border-2 border-gray-700 text-gray-100 font-medium py-3 px-3 rounded-xl text-sm transition-colors"
+      onclick="pick(${i})" aria-label="${opt}を選択">
+      ${opt}
+    </button>
+  `).join('');
+}
+
+function pick(sel) {
+  const q = questions_shuffled[idx];
+  answers_arr.push(sel);
+  document.querySelectorAll('.option-btn').forEach((b,i)=>{
+    b.disabled=true;
+    if(i===q.answer) b.classList.add('correct');
+    else if(i===sel&&sel!==q.answer) b.classList.add('wrong');
+  });
+  if(sel===q.answer) { score++; document.getElementById('score-disp').textContent=score; }
+  document.getElementById('exp-verdict').textContent = sel===q.answer ? '✅ 正解！' : '❌ 不正解';
+  document.getElementById('exp-verdict').className = `text-sm font-bold mb-1 ${sel===q.answer?'text-green-400':'text-red-400'}`;
+  document.getElementById('exp-detail').textContent = q.explanation;
+  document.getElementById('exp-box').classList.remove('hidden');
+  document.getElementById('btn-next').textContent = idx<questions_shuffled.length-1 ? '次へ →' : '結果を見る';
+  document.getElementById('btn-next').classList.remove('hidden');
+}
+
+function nextQ() {
+  idx++;
+  if(idx>=questions_shuffled.length) showResult();
+  else renderQ();
+}
+
+function showResult() {
+  document.getElementById('screen-quiz').classList.add('hidden');
+  document.getElementById('screen-result').classList.remove('hidden');
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('score-bar').style.width=`${Math.round(score/15*100)}%`;
+  const pct=score/15;
+  const msgs=['もう一度挑戦しよう！','錯視の基礎知識があります','なかなかの錯視マスター！','素晴らしい！錯視に詳しい','全問正解！真の錯視マスター！'];
+  document.getElementById('score-msg').textContent=msgs[pct<0.4?0:pct<0.6?1:pct<0.8?2:pct<1?3:4];
+  if(score===15) document.getElementById('achieve-box').classList.remove('hidden');
+  else document.getElementById('achieve-box').classList.add('hidden');
+
+  // タイプ別
+  const byType={};
+  questions_shuffled.forEach((q,i)=>{ if(!byType[q.type]) byType[q.type]={c:0,t:0}; byType[q.type].t++; if(answers_arr[i]===q.answer) byType[q.type].c++; });
+  document.getElementById('breakdown-types').innerHTML=`<h3 class="font-semibold text-cyan-300 mb-2 text-sm">錯視タイプ別 正解率</h3>`+
+    Object.entries(byType).map(([t,v])=>`<div class="flex justify-between text-sm py-1 border-b border-gray-800"><span class="text-gray-300">${t}</span><span class="${v.c===v.t?'text-green-400':'text-gray-400'}">${v.c}/${v.t}</span></div>`).join('');
+
+  const prev=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+  const best=Math.max(score,prev.best||0);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({best,last:score,date:new Date().toLocaleDateString('ja-JP'),master:best===15}));
+}
+
+function restart(){
+  document.getElementById('screen-result').classList.add('hidden');
+  document.getElementById('achieve-box').classList.add('hidden');
+  startGame();
+}
+
+window.addEventListener('load',()=>{
+  const s=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+  if(s.last!==undefined){ document.getElementById('start-record').classList.remove('hidden'); document.getElementById('start-best').textContent=`最高 ${s.best}/15点${s.master?' 🏆':''}`; }
+});
+</script>
+</body>
+</html>
